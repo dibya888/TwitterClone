@@ -1,5 +1,6 @@
-using TwitterClone.Api.Data;
-using TwitterClone.Domain.Entities;
+using TwitterClone.Application.Interfaces;
+using TwitterClone.Application.Services;
+using TwitterClone.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,8 +11,11 @@ builder.Services.AddControllers();
 builder.Services.AddSwaggerGen();
 
 //Repositories Registration
-builder.Services.AddSingleton<UserRepository>();
-builder.Services.AddSingleton<TweetRepository>();
+builder.Services.AddSingleton<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddSingleton<ITweetRepository, TweetRepository>();
+builder.Services.AddScoped<ITweetService, TweetService>();
+
 
 var app = builder.Build();
 

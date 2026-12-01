@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using TwitterClone.Api.Data;
-using TwitterClone.Api.Dtos;
-using TwitterClone.Domain.Entities;
+using TwitterClone.Application.Interfaces;
+using TwitterClone.Application.Dtos;
 
 namespace TwitterClone.Api.Controllers
 {
@@ -11,11 +10,11 @@ namespace TwitterClone.Api.Controllers
     [ApiController]
     public class TweetsController : ControllerBase
     {
-        private readonly TweetRepository _tweetRepository;
+        private readonly ITweetService _tweetService;
 
-        public TweetsController(TweetRepository tweetRepository)
+        public TweetsController(ITweetService tweetService)
         {
-            _tweetRepository = tweetRepository;
+            _tweetService = tweetService;
         }
 
 
@@ -23,16 +22,7 @@ namespace TwitterClone.Api.Controllers
         [HttpGet]
         public IActionResult GetTweets([FromQuery] Guid? userId)
         {
-            var tweets = _tweetRepository.GetAllTweets()
-                .Where(t => userId == null || t.AuthorId == userId)
-                .Select(t => new TweetDto
-                {
-                    Id = t.Id,
-                    AuthorId = t.AuthorId,
-                    Content = t.Content,
-                    CreatedAt = t.CreatedAt
-                })
-                .ToList();
+            var tweets = _tweetService.GetAllTweets(userId);
 
             return Ok(tweets);
         }
@@ -41,68 +31,47 @@ namespace TwitterClone.Api.Controllers
         [HttpGet("{id}")]
         public IActionResult GetTweetById([FromRoute] Guid id)
         {
-            var tweet = _tweetRepository.GetTweetById(id);
+            var tweet = _tweetService.GetTweetById(id);
 
             if (tweet == null)
             {
                 return NotFound(new { Message = "Tweet not found." });
             }
 
-            return Ok(new TweetDto
-            {
-                Id = tweet.Id,
-                AuthorId = tweet.AuthorId,
-                Content = tweet.Content,
-                CreatedAt = tweet.CreatedAt
-            });
+            return Ok(tweet);
         }
 
         // POST /api/tweets
         [HttpPost]
         public IActionResult CreateTweet([FromBody] CreateTweetDto createTweetDto)
         {
-            var tweet = new Tweet(createTweetDto.AuthorId, createTweetDto.Content);
-            _tweetRepository.AddTweet(tweet);
+            var createdTweet = _tweetService.CreateTweet(createTweetDto);
 
-            return CreatedAtAction(nameof(GetTweetById), new { id = tweet.Id }, new TweetDto
-            {
-                Id = tweet.Id,
-                AuthorId = tweet.AuthorId,
-                Content = tweet.Content,
-                CreatedAt = tweet.CreatedAt
-            });
+            return Ok(createdTweet);
         }
 
         // PUT /api/tweets/{id}
         [HttpPut("{id}")]
         public IActionResult UpdateTweet([FromRoute] Guid id, [FromBody] UpdateTweetDto updateTweetDto)
         {
-            var tweet = _tweetRepository.GetTweetById(id);
+            var updatedTweet = _tweetService.UpdateTweet(id, updateTweetDto);
 
-            if (tweet == null)
+            if (updatedTweet == null)
             {
                 return NotFound(new { Message = "Tweet not found." });
             }
 
-            tweet.Content = updateTweetDto.Content;
-            _tweetRepository.UpdateTweet(tweet);
-
-            return Ok(new TweetDto
-            {
-                Id = tweet.Id,
-                AuthorId = tweet.AuthorId,
-                Content = tweet.Content,
-                CreatedAt = tweet.CreatedAt
-            });
+            
+            return Ok(updatedTweet);
         }
 
         // DELETE /api/tweets/{id}
         [HttpDelete("{id}")]
         public IActionResult DeleteTweet([FromRoute] Guid id)
         {
-            var tweet = _tweetRepository.GetTweetById(id);
+            var isDeleted = _tweetService.DeleteTweet(id);
 
-            if (tweet == null)
+            if (!isDeleted)
             {
                 return NotFound(new { Message = "Tweet not found." });
             }

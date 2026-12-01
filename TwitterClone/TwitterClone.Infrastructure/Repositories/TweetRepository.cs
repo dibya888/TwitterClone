@@ -1,8 +1,9 @@
-﻿using TwitterClone.Domain.Entities;
+﻿using TwitterClone.Application.Interfaces;
+using TwitterClone.Domain.Entities;
 
-namespace TwitterClone.Api.Data
+namespace TwitterClone.Infrastructure.Repositories
 {
-    public class TweetRepository
+    public class TweetRepository : ITweetRepository
     {
         private List<Tweet> _tweets { get; set; } = new List<Tweet>();
 
@@ -26,13 +27,12 @@ namespace TwitterClone.Api.Data
 
         public Tweet? GetTweetById(Guid id)
         {
-            return _tweets.SingleOrDefault(t => t.Id == id); //Cause an exception if more than one tweet with the same id exists
+            return _tweets.SingleOrDefault(t => t.Id == id);
         }
 
         public List<Tweet> GetAllTweets()
         {
             return _tweets;
         }
-
     }
 }
