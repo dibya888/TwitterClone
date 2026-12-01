@@ -2,37 +2,24 @@
 {
     public abstract class Notification : BaseEntity
     {
-        private Guid _userId;
-        private string _type;
-        private bool _isRead;
+        public Guid RecipientUserId { get; private set; }
+        public Guid TriggeredByUserId { get; private set; }
+        public string Type { get; private set; }
+        public bool IsRead { get; private set; }
 
-        public Notification(Guid userId, string type) : base(Guid.NewGuid())
+        protected Notification(
+            Guid recipientUserId,
+            Guid triggeredByUserId,
+            string type) : base(Guid.NewGuid())
         {
-            _userId = userId;
-            _type = type;
+            RecipientUserId = recipientUserId;
+            TriggeredByUserId = triggeredByUserId;
+            Type = type;
         }
 
-        public Guid UserId
+        public void MarkAsRead()
         {
-            get { return _userId; }
-        }
-
-
-        public string Type
-        {
-            get { return _type; }
-            set { _type = value; }
-        }
-
-        public bool IsRead
-        {
-            get { return _isRead; }
-            set { _isRead = value; }
-        }
-
-        public string notificationInfo()
-        {
-            return $"UserId: {UserId}, Type: {Type}";
+            IsRead = true;
         }
 
         public abstract string GetMessage();

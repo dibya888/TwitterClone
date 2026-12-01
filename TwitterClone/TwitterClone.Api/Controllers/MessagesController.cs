@@ -1,135 +1,104 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Application.Dtos;
+using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
-
-    // api/messages
     [Route("api/[controller]")]
     [ApiController]
     public class MessagesController : ControllerBase
     {
+        private readonly IMessageService _messageService;
 
-        public MessagesController() { }
+        public MessagesController(IMessageService messageService)
+        {
+            _messageService = messageService;
+        }
 
-
-        // GET /api/messages?senderId={senderId}&receiverId={receiverId}
         [HttpGet]
-        public IActionResult GetMessages([FromQuery] Guid? senderId, [FromQuery] Guid? receiverId)
+        public IActionResult GetMessages(
+            [FromQuery] Guid? senderId,
+            [FromQuery] Guid? receiverId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    MessageId = Guid.NewGuid(),
-                    SenderId = senderId ?? Guid.NewGuid(),
-                    ReceiverId = receiverId ?? Guid.NewGuid(),
-                    Content = "Hey, how are you?",
-                    SentAt = DateTime.UtcNow.AddMinutes(-15),
-                    IsRead = true,
-                },
-                new
-                {
-                    MessageId = Guid.NewGuid(),
-                    SenderId = senderId ?? Guid.NewGuid(),
-                    ReceiverId = receiverId ?? Guid.NewGuid(),
-                    Content = "Did you see my latest tweet?",
-                    SentAt = DateTime.UtcNow.AddMinutes(-5),
-                    IsRead = false,
-                },
-            });
+            return Ok(_messageService.GetAllMessages(senderId, receiverId));
         }
 
-        // GET /api/messages/{id}
         [HttpGet("{id}")]
-        public IActionResult GetMessageById([FromRoute] Guid id)
+        public IActionResult GetMessageById(Guid id)
         {
-            return Ok(new
+            var message = _messageService.GetMessageById(id);
+
+            if (message == null)
             {
-                MessageId = id,
-                SenderId = Guid.NewGuid(),
-                ReceiverId = Guid.NewGuid(),
-                Content = "message" + id.ToString(),
-                SentAt = DateTime.UtcNow,
-                IsRead = false,
-            });
+                return NotFound();
+            }
+
+            return Ok(message);
         }
 
-        // GET /api/messages/conversation?userId={userId}&otherUserId={otherUserId}
         [HttpGet("conversation")]
-        public IActionResult GetConversation([FromQuery] Guid userId, [FromQuery] Guid otherUserId)
+        public IActionResult GetConversation(
+            [FromQuery] Guid userId,
+            [FromQuery] Guid otherUserId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    MessageId = Guid.NewGuid(),
-                    SenderId = userId,
-                    ReceiverId = otherUserId,
-                    Content = "Hi!",
-                    SentAt = DateTime.UtcNow.AddMinutes(-10),
-                    IsRead = true,
-                },
-                new
-                {
-                    MessageId = Guid.NewGuid(),
-                    SenderId = otherUserId,
-                    ReceiverId = userId,
-                    Content = "Hello back!",
-                    SentAt = DateTime.UtcNow.AddMinutes(-8),
-                    IsRead = false,
-                },
-            });
+            return Ok(_messageService.GetConversation(userId, otherUserId));
         }
 
-        // POST /api/messages
         [HttpPost]
-        public IActionResult SendMessage()
+        public IActionResult SendMessage([FromBody] CreateMessageDto dto)
         {
-            return Ok(new
+            var message = _messageService.SendMessage(dto);
+
+            if (message == null)
             {
-                MessageId = Guid.NewGuid(),
-                SenderId = Guid.NewGuid(),
-                ReceiverId = Guid.NewGuid(),
-                Content = "New message content.",
-                SentAt = DateTime.UtcNow,
-                IsRead = false,
-            });
+                return BadRequest("Invalid message request.");
+            }
+
+            return CreatedAtAction(
+                nameof(GetMessageById),
+                new { id = message.Id },
+                message);
         }
 
-        // PUT /api/messages/{id}
         [HttpPut("{id}")]
-        public IActionResult UpdateMessage([FromRoute] Guid id)
+        public IActionResult UpdateMessage(
+            Guid id,
+            [FromBody] UpdateMessageDto dto)
         {
-            return Ok(new
+            var message = _messageService.UpdateMessage(id, dto);
+
+            if (message == null)
             {
-                MessageId = id,
-                SenderId = Guid.NewGuid(),
-                ReceiverId = Guid.NewGuid(),
-                Content = "updatedmessage" + id.ToString(),
-                ModifiedAt = DateTime.UtcNow,
-            });
+                return NotFound();
+            }
+
+            return Ok(message);
         }
 
-        // PATCH /api/messages/{id}/read
         [HttpPatch("{id}/read")]
-        public IActionResult MarkMessageAsRead([FromRoute] Guid id)
+        public IActionResult MarkMessageAsRead(Guid id)
         {
-            return Ok(new
+            var updated = _messageService.MarkMessageAsRead(id);
+
+            if (!updated)
             {
-                MessageId = id,
-                IsRead = true,
-            });
+                return NotFound();
+            }
+
+            return NoContent();
         }
 
-        // DELETE /api/messages/{id}
         [HttpDelete("{id}")]
-        public IActionResult DeleteMessage([FromRoute] Guid id)
+        public IActionResult DeleteMessage(Guid id)
         {
-            return Ok(new
+            var deleted = _messageService.DeleteMessage(id);
+
+            if (!deleted)
             {
-                MessageId = id,
-                Message = "Message deleted successfully.",
-            });
+                return NotFound();
+            }
+
+            return NoContent();
         }
     }
 }
