@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="Twitter.Test/Twitter.Test.csproj" Id="3cd124f7-0493-4980-a9cd-56b49443cb39" />
   <Project Path="TwitterClone.Api/TwitterClone.Api.csproj" Id="dba6860c-dfa1-4bb1-8579-1e364fd323fa" />
+  <Project Path="TwitterClone.Application/TwitterClone.Application.csproj" Id="6a68ac3f-fed6-4083-9869-450fce15c1c4" />
   <Project Path="TwitterClone.Domain/TwitterClone.Domain.csproj" />
+  <Project Path="TwitterClone.Infrastructure/TwitterClone.Infrastructure.csproj" Id="b3fce741-36d1-47c0-8a99-a644b54c8299" />
 </Solution>

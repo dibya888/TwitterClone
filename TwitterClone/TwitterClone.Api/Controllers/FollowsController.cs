@@ -1,113 +1,80 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Application.Dtos;
+using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
-
-    // api/follows
     [Route("api/[controller]")]
     [ApiController]
     public class FollowsController : ControllerBase
     {
+        private readonly IFollowService _followService;
 
-        public FollowsController() { }
+        public FollowsController(IFollowService followService)
+        {
+            _followService = followService;
+        }
 
-
-        // GET /api/follows?followerId={followerId}&followingId={followingId}
         [HttpGet]
-        public IActionResult GetFollows([FromQuery] Guid? followerId, [FromQuery] Guid? followingId)
+        public IActionResult GetFollows(
+            [FromQuery] Guid? followerId,
+            [FromQuery] Guid? followingId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    FollowId = Guid.NewGuid(),
-                    FollowerId = followerId ?? Guid.NewGuid(),
-                    FollowingId = followingId ?? Guid.NewGuid(),
-                    CreatedAt = DateTime.UtcNow.AddDays(-7),
-                },
-                new
-                {
-                    FollowId = Guid.NewGuid(),
-                    FollowerId = followerId ?? Guid.NewGuid(),
-                    FollowingId = followingId ?? Guid.NewGuid(),
-                    CreatedAt = DateTime.UtcNow.AddDays(-1),
-                },
-            });
+            return Ok(_followService.GetAllFollows(followerId, followingId));
         }
 
-        // GET /api/follows/{id}
         [HttpGet("{id}")]
-        public IActionResult GetFollowById([FromRoute] Guid id)
+        public IActionResult GetFollowById(Guid id)
         {
-            return Ok(new
+            var follow = _followService.GetFollowById(id);
+
+            if (follow == null)
             {
-                FollowId = id,
-                FollowerId = Guid.NewGuid(),
-                FollowingId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow,
-            });
+                return NotFound();
+            }
+
+            return Ok(follow);
         }
 
-        // GET /api/follows/followers/{userId}
         [HttpGet("followers/{userId}")]
-        public IActionResult GetFollowers([FromRoute] Guid userId)
+        public IActionResult GetFollowers(Guid userId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    UserId = Guid.NewGuid(),
-                    UserName = "follower1",
-                },
-                new
-                {
-                    UserId = Guid.NewGuid(),
-                    UserName = "follower2",
-                },
-            });
+            return Ok(_followService.GetFollowers(userId));
         }
 
-        // GET /api/follows/following/{userId}
         [HttpGet("following/{userId}")]
-        public IActionResult GetFollowing([FromRoute] Guid userId)
+        public IActionResult GetFollowing(Guid userId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    UserId = Guid.NewGuid(),
-                    UserName = "following1",
-                },
-                new
-                {
-                    UserId = Guid.NewGuid(),
-                    UserName = "following2",
-                },
-            });
+            return Ok(_followService.GetFollowing(userId));
         }
 
-        // POST /api/follows
         [HttpPost]
-        public IActionResult CreateFollow()
+        public IActionResult CreateFollow([FromBody] CreateFollowDto dto)
         {
-            return Ok(new
+            var follow = _followService.CreateFollow(dto);
+
+            if (follow == null)
             {
-                FollowId = Guid.NewGuid(),
-                FollowerId = Guid.NewGuid(),
-                FollowingId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow,
-            });
+                return BadRequest("Invalid or duplicate follow request.");
+            }
+
+            return CreatedAtAction(
+                nameof(GetFollowById),
+                new { id = follow.Id },
+                follow);
         }
 
-        // DELETE /api/follows/{id}
         [HttpDelete("{id}")]
-        public IActionResult DeleteFollow([FromRoute] Guid id)
+        public IActionResult DeleteFollow(Guid id)
         {
-            return Ok(new
+            var deleted = _followService.DeleteFollow(id);
+
+            if (!deleted)
             {
-                FollowId = id,
-                Message = "Unfollowed successfully.",
-            });
+                return NotFound();
+            }
+
+            return NoContent();
         }
     }
 }

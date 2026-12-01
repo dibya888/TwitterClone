@@ -1,75 +1,61 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Application.Dtos;
+using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
-
-    // api/bookmarks
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/[controller]")]
     public class BookmarksController : ControllerBase
     {
+        private readonly IBookmarkService _bookmarkService;
 
-        public BookmarksController() { }
+        public BookmarksController(IBookmarkService bookmarkService)
+        {
+            _bookmarkService = bookmarkService;
+        }
 
-
-        // GET /api/bookmarks?userId={userId}
         [HttpGet]
-        public IActionResult GetBookmarks([FromQuery] Guid? userId)
+        public IActionResult GetAllBookmarks([FromQuery] Guid? userId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    BookmarkId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    TweetId = Guid.NewGuid(),
-                    CreatedAt = DateTime.UtcNow.AddDays(-2),
-                },
-                new
-                {
-                    BookmarkId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    TweetId = Guid.NewGuid(),
-                    CreatedAt = DateTime.UtcNow.AddDays(-1),
-                },
-            });
+            return Ok(_bookmarkService.GetAllBookmarks(userId));
         }
 
-        // GET /api/bookmarks/{id}
         [HttpGet("{id}")]
-        public IActionResult GetBookmarkById([FromRoute] Guid id)
+        public IActionResult GetBookmarkById(Guid id)
         {
-            return Ok(new
+            var bookmark = _bookmarkService.GetBookmarkById(id);
+
+            if (bookmark == null)
             {
-                BookmarkId = id,
-                UserId = Guid.NewGuid(),
-                TweetId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow,
-            });
+                return NotFound();
+            }
+
+            return Ok(bookmark);
         }
 
-        // POST /api/bookmarks
         [HttpPost]
-        public IActionResult CreateBookmark()
+        public IActionResult CreateBookmark([FromBody] CreateBookmarkDto dto)
         {
-            return Ok(new
-            {
-                BookmarkId = Guid.NewGuid(),
-                UserId = Guid.NewGuid(),
-                TweetId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow,
-            });
+            var bookmark = _bookmarkService.CreateBookmark(dto);
+
+            return CreatedAtAction(
+                nameof(GetBookmarkById),
+                new { id = bookmark.Id },
+                bookmark);
         }
 
-        // DELETE /api/bookmarks/{id}
         [HttpDelete("{id}")]
-        public IActionResult DeleteBookmark([FromRoute] Guid id)
+        public IActionResult DeleteBookmark(Guid id)
         {
-            return Ok(new
+            var deleted = _bookmarkService.DeleteBookmark(id);
+
+            if (!deleted)
             {
-                BookmarkId = id,
-                Message = "Bookmark removed successfully.",
-            });
+                return NotFound();
+            }
+
+            return NoContent();
         }
     }
 }

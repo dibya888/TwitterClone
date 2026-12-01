@@ -1,92 +1,88 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Application.Dtos;
+using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
-
-    // api/retweets
     [Route("api/[controller]")]
     [ApiController]
     public class RetweetsController : ControllerBase
     {
+        private readonly IRetweetService _retweetService;
 
-        public RetweetsController() { }
+        public RetweetsController(IRetweetService retweetService)
+        {
+            _retweetService = retweetService;
+        }
 
-
-        // GET /api/retweets?userId={userId}&tweetId={tweetId}
         [HttpGet]
-        public IActionResult GetRetweets([FromQuery] Guid? userId, [FromQuery] Guid? tweetId)
+        public IActionResult GetRetweets(
+            [FromQuery] Guid? userId,
+            [FromQuery] Guid? tweetId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    RetweetId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    TweetId = tweetId ?? Guid.NewGuid(),
-                    Comment = "Great point!",
-                    CreatedAt = DateTime.UtcNow.AddHours(-3),
-                },
-                new
-                {
-                    RetweetId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    TweetId = tweetId ?? Guid.NewGuid(),
-                    Comment = "",
-                    CreatedAt = DateTime.UtcNow.AddHours(-1),
-                },
-            });
+            return Ok(
+                _retweetService.GetAllRetweets(userId, tweetId));
         }
 
-        // GET /api/retweets/{id}
         [HttpGet("{id}")]
-        public IActionResult GetRetweetById([FromRoute] Guid id)
+        public IActionResult GetRetweetById(Guid id)
         {
-            return Ok(new
+            var retweet = _retweetService.GetRetweetById(id);
+
+            if (retweet == null)
             {
-                RetweetId = id,
-                UserId = Guid.NewGuid(),
-                TweetId = Guid.NewGuid(),
-                Comment = "retweet" + id.ToString(),
-                CreatedAt = DateTime.UtcNow,
-            });
+                return NotFound();
+            }
+
+            return Ok(retweet);
         }
 
-        // POST /api/retweets
         [HttpPost]
-        public IActionResult CreateRetweet()
+        public IActionResult CreateRetweet(
+            [FromBody] CreateRetweetDto dto)
         {
-            return Ok(new
+            var retweet = _retweetService.CreateRetweet(dto);
+
+            if (retweet == null)
             {
-                RetweetId = Guid.NewGuid(),
-                UserId = Guid.NewGuid(),
-                TweetId = Guid.NewGuid(),
-                Comment = "New retweet comment.",
-                CreatedAt = DateTime.UtcNow,
-            });
+                return BadRequest("Invalid retweet request.");
+            }
+
+            return CreatedAtAction(
+                nameof(GetRetweetById),
+                new { id = retweet.Id },
+                retweet);
         }
 
-        // PUT /api/retweets/{id}
         [HttpPut("{id}")]
-        public IActionResult UpdateRetweet([FromRoute] Guid id)
+        public IActionResult UpdateRetweet(
+            Guid id,
+            [FromBody] UpdateRetweetDto dto)
         {
-            return Ok(new
+            var retweet = _retweetService.UpdateRetweet(id, dto);
+
+            if (retweet == null)
             {
-                RetweetId = id,
-                UserId = Guid.NewGuid(),
-                TweetId = Guid.NewGuid(),
-                Comment = "updatedcomment" + id.ToString(),
-                ModifiedAt = DateTime.UtcNow,
-            });
+                return BadRequest("Invalid retweet request or retweet not found.");
+            }
+
+            return Ok(retweet);
         }
 
-        // DELETE /api/retweets/{id}
         [HttpDelete("{id}")]
-        public IActionResult DeleteRetweet([FromRoute] Guid id)
+        public IActionResult DeleteRetweet(Guid id)
         {
+            var deleted = _retweetService.DeleteRetweet(id);
+
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
             return Ok(new
             {
                 RetweetId = id,
-                Message = "Retweet removed successfully.",
+                Message = "Retweet removed successfully."
             });
         }
     }

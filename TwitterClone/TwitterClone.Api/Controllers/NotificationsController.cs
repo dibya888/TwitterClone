@@ -1,135 +1,103 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Application.Dtos;
+using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
-
-    // api/notifications
     [Route("api/[controller]")]
     [ApiController]
     public class NotificationsController : ControllerBase
     {
+        private readonly INotificationService _notificationService;
 
-        public NotificationsController() { }
+        public NotificationsController(INotificationService notificationService)
+        {
+            _notificationService = notificationService;
+        }
 
-
-        // GET /api/notifications?userId={userId}&type={type}&isRead={isRead}
         [HttpGet]
-        public IActionResult GetNotifications([FromQuery] Guid? userId, [FromQuery] string? type, [FromQuery] bool? isRead)
+        public IActionResult GetNotifications(
+            [FromQuery] Guid? userId,
+            [FromQuery] string? type,
+            [FromQuery] bool? isRead)
         {
-            var triggeredByUserId = Guid.NewGuid();
-
-            return Ok(new List<object>
-            {
-                new
-                {
-                    NotificationId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    Type = "Like",
-                    Message = $"User with ID {triggeredByUserId} liked your post.",
-                    IsRead = false,
-                    CreatedAt = DateTime.UtcNow.AddMinutes(-20),
-                },
-                new
-                {
-                    NotificationId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    Type = "Comment",
-                    Message = $"User with ID {triggeredByUserId} commented on your post.",
-                    IsRead = false,
-                    CreatedAt = DateTime.UtcNow.AddMinutes(-15),
-                },
-                new
-                {
-                    NotificationId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    Type = "Mention",
-                    Message = $"User with ID {triggeredByUserId} mentioned you in a post.",
-                    IsRead = true,
-                    CreatedAt = DateTime.UtcNow.AddMinutes(-10),
-                },
-                new
-                {
-                    NotificationId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    Type = "FriendRequest",
-                    Message = $"User with ID {triggeredByUserId} sent you a friend request.",
-                    IsRead = true,
-                    CreatedAt = DateTime.UtcNow.AddMinutes(-5),
-                },
-                new
-                {
-                    NotificationId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    Type = "System",
-                    Message = "System Notification: Unknown Error",
-                    IsRead = false,
-                    CreatedAt = DateTime.UtcNow,
-                },
-            });
+            return Ok(
+                _notificationService.GetNotifications(userId, type, isRead));
         }
 
-        // GET /api/notifications/{id}
         [HttpGet("{id}")]
-        public IActionResult GetNotificationById([FromRoute] Guid id)
+        public IActionResult GetNotificationById(Guid id)
         {
-            return Ok(new
+            var notification =
+                _notificationService.GetNotificationById(id);
+
+            if (notification == null)
             {
-                NotificationId = id,
-                UserId = Guid.NewGuid(),
-                Type = "Like",
-                Message = $"User with ID {Guid.NewGuid()} liked your post.",
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow,
-            });
+                return NotFound();
+            }
+
+            return Ok(notification);
         }
 
-        // POST /api/notifications
         [HttpPost]
-        public IActionResult CreateNotification()
+        public IActionResult CreateNotification(
+            [FromBody] CreateNotificationDto dto)
         {
-            return Ok(new
+            var notification =
+                _notificationService.CreateNotification(dto);
+
+            if (notification == null)
             {
-                NotificationId = Guid.NewGuid(),
-                UserId = Guid.NewGuid(),
-                Type = "System",
-                TriggeredByUserId = Guid.NewGuid(),
-                Message = "System Notification: Unknown Error",
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow,
-            });
+                return BadRequest("Invalid notification request.");
+            }
+
+            return CreatedAtAction(
+                nameof(GetNotificationById),
+                new { id = notification.Id },
+                notification);
         }
 
-        // PATCH /api/notifications/{id}/read
         [HttpPatch("{id}/read")]
-        public IActionResult MarkNotificationAsRead([FromRoute] Guid id)
+        public IActionResult MarkNotificationAsRead(Guid id)
         {
-            return Ok(new
+            var updated =
+                _notificationService.MarkNotificationAsRead(id);
+
+            if (!updated)
             {
-                NotificationId = id,
-                IsRead = true,
-            });
+                return NotFound();
+            }
+
+            return NoContent();
         }
 
-        // PATCH /api/notifications/read-all?userId={userId}
         [HttpPatch("read-all")]
-        public IActionResult MarkAllNotificationsAsRead([FromQuery] Guid userId)
+        public IActionResult MarkAllNotificationsAsRead(
+            [FromQuery] Guid userId)
         {
+            var count =
+                _notificationService.MarkAllNotificationsAsRead(userId);
+
             return Ok(new
             {
                 UserId = userId,
-                Message = "All notifications marked as read.",
+                UpdatedCount = count,
+                Message = "All notifications marked as read."
             });
         }
 
-        // DELETE /api/notifications/{id}
         [HttpDelete("{id}")]
-        public IActionResult DeleteNotification([FromRoute] Guid id)
+        public IActionResult DeleteNotification(Guid id)
         {
-            return Ok(new
+            var deleted =
+                _notificationService.DeleteNotification(id);
+
+            if (!deleted)
             {
-                NotificationId = id,
-                Message = "Notification deleted successfully.",
-            });
+                return NotFound();
+            }
+
+            return NoContent();
         }
     }
 }

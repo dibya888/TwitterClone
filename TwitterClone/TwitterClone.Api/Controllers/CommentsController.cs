@@ -1,66 +1,75 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Application.Dtos;
+using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    //[Authorize]
     public class CommentsController : ControllerBase
     {
-        public CommentsController()
+        private readonly ICommentService _commentService;
+
+        public CommentsController(ICommentService commentService)
         {
+            _commentService = commentService;
         }
 
-
-        // POST: api/Comments
         [HttpPost]
-        public IActionResult CreateComment()
+        public IActionResult CreateComment(
+            [FromBody] CreateCommentDto dto)
         {
-            return Ok(new
+            var comment = _commentService.CreateComment(dto);
+
+            if (comment == null)
             {
-                commentId = Guid.NewGuid(),
-                message = "Comment created successfully!"
-            });
+                return BadRequest("Invalid comment request.");
+            }
+
+            return CreatedAtAction(
+                nameof(GetCommentById),
+                new { commentId = comment.Id },
+                comment);
         }
 
-
-        // GET: api/Comments/{commentId}
         [HttpGet("{commentId}")]
         public IActionResult GetCommentById(Guid commentId)
         {
-            return Ok(new
+            var comment =
+                _commentService.GetCommentById(commentId);
+
+            if (comment == null)
             {
-                commentId = commentId,
-                message = "Comment details retrieved successfully!"
-            });
+                return NotFound();
+            }
+
+            return Ok(comment);
         }
 
-
-        // DELETE: api/Comments/{commentId}
         [HttpDelete("{commentId}")]
         public IActionResult DeleteComment(Guid commentId)
         {
+            var deleted =
+                _commentService.DeleteComment(commentId);
+
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
             return Ok(new
             {
-                commentId = commentId,
-                message = "Comment deleted successfully!"
+                CommentId = commentId,
+                Message = "Comment deleted successfully!"
             });
         }
 
-        // GET: api/Comments
         [HttpGet]
         public IActionResult GetComments()
         {
-            var comments = new List<object>
-            {
-                new{ commentId = Guid.NewGuid(), content = "This is a comment." },
-                new{ commentId = Guid.NewGuid(), content = "This is another comment." },
-                new{ commentId = Guid.NewGuid(), content = "Yet another comment." }
-            };
-            return Ok(comments);
+            return Ok(_commentService.GetAllComments());
         }
-
-
     }
 }

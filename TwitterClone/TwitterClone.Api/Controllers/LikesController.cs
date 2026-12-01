@@ -1,75 +1,63 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Application.Dtos;
+using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
-
-    // api/likes
     [Route("api/[controller]")]
     [ApiController]
     public class LikesController : ControllerBase
     {
+        private readonly ILikeService _likeService;
 
-        public LikesController() { }
+        public LikesController(ILikeService likeService)
+        {
+            _likeService = likeService;
+        }
 
-
-        // GET /api/likes?userId={userId}&tweetId={tweetId}
         [HttpGet]
-        public IActionResult GetLikes([FromQuery] Guid? userId, [FromQuery] Guid? tweetId)
+        public IActionResult GetLikes(
+            [FromQuery] Guid? userId,
+            [FromQuery] Guid? tweetId)
         {
-            return Ok(new List<object>
-            {
-                new
-                {
-                    LikeId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    TweetId = tweetId ?? Guid.NewGuid(),
-                    CreatedAt = DateTime.UtcNow.AddMinutes(-30),
-                },
-                new
-                {
-                    LikeId = Guid.NewGuid(),
-                    UserId = userId ?? Guid.NewGuid(),
-                    TweetId = tweetId ?? Guid.NewGuid(),
-                    CreatedAt = DateTime.UtcNow.AddMinutes(-10),
-                },
-            });
+            return Ok(_likeService.GetAllLikes(userId, tweetId));
         }
 
-        // GET /api/likes/{id}
         [HttpGet("{id}")]
-        public IActionResult GetLikeById([FromRoute] Guid id)
+        public IActionResult GetLikeById(Guid id)
         {
-            return Ok(new
+            var like = _likeService.GetLikeById(id);
+
+            if (like == null)
             {
-                LikeId = id,
-                UserId = Guid.NewGuid(),
-                TweetId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow,
-            });
+                return NotFound();
+            }
+
+            return Ok(like);
         }
 
-        // POST /api/likes
         [HttpPost]
-        public IActionResult CreateLike()
+        public IActionResult CreateLike([FromBody] CreateLikeDto dto)
         {
-            return Ok(new
-            {
-                LikeId = Guid.NewGuid(),
-                UserId = Guid.NewGuid(),
-                TweetId = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow,
-            });
+            var like = _likeService.CreateLike(dto);
+
+            return CreatedAtAction(
+                nameof(GetLikeById),
+                new { id = like.Id },
+                like);
         }
 
-        // DELETE /api/likes/{id}
         [HttpDelete("{id}")]
-        public IActionResult DeleteLike([FromRoute] Guid id)
+        public IActionResult DeleteLike(Guid id)
         {
-            return Ok(new
+            var deleted = _likeService.DeleteLike(id);
+
+            if (!deleted)
             {
-                LikeId = id,
-                Message = "Like removed successfully.",
-            });
+                return NotFound();
+            }
+
+            return NoContent();
         }
     }
 }
